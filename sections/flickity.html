@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="ur" dir="rtl">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Flickity Slider with Scroll Bar</title>
+
+  <!-- Flickity CSS (CDN) -->
+  <link rel="stylesheet" href="https://unpkg.com/flickity@2/dist/flickity.min.css">
+
+  <style>
+    /* Basic page styling */
+    body {
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, "Noto Sans", "Helvetica Neue", Arial;
+      margin: 24px;
+      background: #f7f7fb;
+      color: #111;
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+    }
+
+    h1 { text-align: center; margin-bottom: 18px; }
+
+    /* Flickity gallery container */
+    .gallery {
+      max-width: 1100px;
+      margin: 0 auto 12px;
+      background: white;
+      border-radius: 12px;
+      padding: 18px;
+      box-shadow: 0 8px 30px rgba(12,20,40,0.06);
+    }
+
+    /* Each cell (slide) */
+    .gallery-cell {
+      width: 70%;               /* default width for center mode */
+      height: 300px;
+      margin-right: 12px;
+      border-radius: 10px;
+      overflow: hidden;
+      position: relative;
+      display: flex;
+      align-items: flex-end;
+      justify-content: flex-start;
+      box-shadow: 0 6px 18px rgba(12,20,40,0.06);
+      background-size: cover;
+      background-position: center;
+      color: white;
+      padding: 18px;
+    }
+
+    /* Slide label overlay */
+    .gallery-cell .label {
+      background: linear-gradient(90deg, rgba(0,0,0,0.45), rgba(0,0,0,0.25));
+      padding: 8px 14px;
+      border-radius: 8px;
+      font-weight: 600;
+      backdrop-filter: blur(2px);
+    }
+
+    /* Make it responsive: smaller slides on mobile */
+    @media (max-width: 700px) {
+      .gallery-cell { width: 92%; height: 200px; }
+    }
+
+    /* Custom scrollbar container (below the slider) */
+    .flickity-progress {
+      max-width: 1100px;
+      margin: 10px auto 0;
+      height: 8px;
+      background: rgba(0,0,0,0.08);
+      border-radius: 999px;
+      overflow: hidden;
+    }
+
+    /* The dynamic progress fill */
+    .flickity-progress__bar {
+      height: 100%;
+      width: 0%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, #6c63ff, #00c3ff);
+      transition: width 0.08s linear;
+      will-change: width;
+    }
+
+    /* Optional: Next/Prev buttons style produced by Flickity */
+    .flickity-button {
+      background: rgba(0,0,0,0.55);
+      border: none;
+      width: 42px;
+      height: 42px;
+      border-radius: 999px;
+      color: white;
+      box-shadow: 0 6px 18px rgba(12,20,40,0.12);
+    }
+    .flickity-button:hover { background: rgba(0,0,0,0.7); }
+
+    /* Hide default page dots (we use progress bar instead) */
+    .flickity-page-dots { display: none; }
+  </style>
+</head>
+<body>
+
+  <h1>Flickity Slider — Scroll Bar Example</h1>
+
+  <div class="gallery" id="gallery">
+    <!-- sample slides: you can replace background-image with <img> inside if you prefer -->
+    <div class="gallery-cell" style="background-image:url('https://picsum.photos/id/1015/1200/800');">
+      <div class="label">Slide 1 — Mountain</div>
+    </div>
+    <div class="gallery-cell" style="background-image:url('https://picsum.photos/id/1016/1200/800');">
+      <div class="label">Slide 2 — Lake</div>
+    </div>
+    <div class="gallery-cell" style="background-image:url('https://picsum.photos/id/1018/1200/800');">
+      <div class="label">Slide 3 — Forest</div>
+    </div>
+    <div class="gallery-cell" style="background-image:url('https://picsum.photos/id/1020/1200/800');">
+      <div class="label">Slide 4 — Desert</div>
+    </div>
+    <div class="gallery-cell" style="background-image:url('https://picsum.photos/id/1024/1200/800');">
+      <div class="label">Slide 5 — Beach</div>
+    </div>
+  </div>
+
+  <!-- Progress bar under gallery -->
+  <div class="flickity-progress" aria-hidden="true">
+    <div class="flickity-progress__bar" id="flickity-progress-bar"></div>
+  </div>
+
+  <!-- Flickity JS (CDN) -->
+  <script src="https://unpkg.com/flickity@2/dist/flickity.pkgd.min.js"></script>
+
+  <script>
+    // Initialize Flickity
+    const flkty = new Flickity('#gallery', {
+      cellAlign: 'left',
+      contain: true,
+      pageDots: false,
+      prevNextButtons: true,
+      draggable: true,
+      freeScroll: false,
+      wrapAround: false,
+      lazyLoad: 2,          // if you use <img data-flickity-lazyload="...">
+      percentPosition: true // makes position as percentage (useful for progress calc)
+    });
+
+    // Progress bar element
+    const progressBar = document.getElementById('flickity-progress-bar');
+
+    // Update progress bar on scroll events
+    flkty.on('scroll', function(progress) {
+      // 'progress' can be negative/ >1 when wrapAround is true; clamp it
+      const clamped = Math.max(0, Math.min(1, progress));
+      // Convert to percentage and set width
+      progressBar.style.width = (clamped * 100) + '%';
+    });
+
+    // Also set progress on ready (in case initial position not zero)
+    flkty.on('ready', function() {
+      const progress = flkty.x / (flkty.slideableWidth || 1) * -1;
+      const clamped = Math.max(0, Math.min(1, progress));
+      progressBar.style.width = (clamped * 100) + '%';
+    });
+
+    // Optional: allow clicking on progress bar to jump
+    document.querySelector('.flickity-progress').addEventListener('click', function(e) {
+      const rect = this.getBoundingClientRect();
+      const clickX = e.clientX - rect.left;
+      const pct = clickX / rect.width;
+      const targetX = -pct * flkty.slideableWidth;
+      flkty.select( Math.round(pct * (flkty.slides.length - 1)) );
+      // Alternatively you can use flkty.x = targetX but better to select nearest slide
+    });
+  </script>
+</body>
+</html>

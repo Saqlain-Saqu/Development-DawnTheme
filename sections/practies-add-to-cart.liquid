@@ -1,0 +1,82 @@
+<script src="{{ 'add-cart.js' | asset_url }}" defer></script>
+
+<form id="multi-add-form">
+  {% for product in collections.all.products %}
+    {% assign variant = product.variants.first %}
+    <div class="product-item" style="border:1px solid #ddd; padding:10px; margin:10px; display:flex; align-items:center; gap:15px;">
+      <input type="checkbox" name="selected_products" value="{{ variant.id }}" id="product-{{ forloop.index }}">
+      {% if product.featured_image %}
+        <img 
+          src="{{ product.featured_image | img_url: '200x200' }}" 
+          alt="{{ product.title }}" 
+          style="width:100px; height:auto; border-radius:8px;"
+        >
+      {% endif %}
+      <label for="product-{{ forloop.index }}">
+        <strong>{{ product.title }}</strong><br>
+        <span>Price: {{ variant.price | money }}</span><br>
+        {% if variant.compare_at_price > variant.price %}
+          <span style="text-decoration: line-through; color: #888;">
+            {{ variant.compare_at_price | money }}
+          </span>
+        {% endif %}
+      </label>
+    </div>
+  {% endfor %}
+
+  <button type="submit" style="padding:10px 20px; margin-top:10px;">Add Selected to Cart</button>
+</form>
+
+<div id="feedback" style="margin-top:15px; font-weight:600;"></div>
+
+{% schema %}
+{
+  "name": "Multi Add to Cart",
+  "settings": [],
+  "presets": [
+    {  
+      "name": "Practice Add to Cart"
+    }
+  ]
+}   
+{% endschema %}
+
+<script>
+const form = document.getElementById('multi-add-form');
+const feedback = document.getElementById('feedback');
+
+form.addEventListener('submit', function(e) {
+  e.preventDefault();
+
+  const checkedBoxes = document.querySelectorAll('input[name="selected_products"]:checked');
+  if (checkedBoxes.length === 0) {
+    feedback.textContent = 'Please select at least one product.';
+    return;
+  }
+
+  let addPromises = [];
+
+  checkedBoxes.forEach(box => {
+    const formData = new FormData();
+    formData.append('id', box.value);
+    formData.append('quantity', 1);
+
+    addPromises.push(
+      fetch('/cart/add.js', {
+        method: 'POST',
+        body: formData
+      }).then(res => res.json())
+    );
+  });
+
+  Promise.all(addPromises)
+    .then(results => {
+      feedback.textContent = `${results.length} product(s) added to cart!`;
+      console.log('Added:', results);
+    })
+    .catch(err => {
+      feedback.textContent = 'Error adding products.';
+      console.error('Error:', err);
+    });
+});
+</script>
